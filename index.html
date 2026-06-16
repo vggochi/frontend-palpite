@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NinetyPlus - Copa 2026</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hubot+Sans:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      #main-app,
+      #auth-screen {
+        transition: all 0.4s ease;
+      }
+      :root {
+        --cup-red: #d72626;
+        --cup-blue: #1e6dff;
+        --cup-green: #00a651;
+        --plus-neon: #b8f000;
+        --ninety-white: #f2f2f2;
+        --bg-black: #050505;
+        --bg-gradient: #0b2a0b;
+        --card-bg: #111111;
+        --gray-dark: #6e6e6e;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Hubot Sans", sans-serif;
+      }
+
+      body {
+        background: linear-gradient(
+          180deg,
+          var(--bg-black) 0%,
+          var(--bg-gradient) 100%
+        );
+        background-attachment: fixed;
+        color: var(--ninety-white);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+      }
+
+      .app-container {
+        width: 100%;
+        min-height: 100vh;
+        padding: 20px 16px 100px 16px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* AUTENTICAÇÃO */
+      #auth-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        background: linear-gradient(
+          180deg,
+          var(--bg-black) 0%,
+          var(--bg-gradient) 100%
+        );
+        z-index: 2000;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .auth-card {
+        background: var(--card-bg);
+        border: 1px solid rgba(184, 240, 0, 0.2);
+        padding: 30px 24px;
+        border-radius: 20px;
+        width: 100%;
+        max-width: 400px;
+      }
+
+      .form-group {
+        margin-bottom: 16px;
+      }
+      .form-group label {
+        display: block;
+        font-size: 12px;
+        margin-bottom: 6px;
+        color: var(--ninety-white);
+        font-weight: 600;
+      }
+
+      .auth-input {
+        width: 100%;
+        background: #000;
+        border: 1px solid var(--gray-dark);
+        padding: 12px;
+        border-radius: 8px;
+        color: #fff;
+        font-size: 14px;
+        outline: none;
+      }
+      .auth-input:focus {
+        border-color: var(--plus-neon);
+      }
+
+      .auth-toggle {
+        font-size: 13px;
+        color: var(--plus-neon);
+        text-align: center;
+        margin-top: 15px;
+        cursor: pointer;
+        text-decoration: underline;
+      }
+
+      /* APP */
+      #main-app {
+        display: none;
+        width: 100%;
+      }
+
+      .header {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        margin-bottom: 25px;
+        width: 100%;
+      }
+
+      .logo-img {
+        width: 180px;
+        height: auto;
+        margin-bottom: 10px;
+        filter: drop-shadow(0 0 10px rgba(184, 240, 0, 0.2));
+      }
+
+      .points-display {
+        background: rgba(184, 240, 0, 0.1);
+        border: 1px solid var(--plus-neon);
+        padding: 5px 15px;
+        border-radius: 20px;
+        color: var(--plus-neon);
+        font-weight: 800;
+        font-size: 14px;
+      }
+
+      .page {
+        display: none;
+        width: 100%;
+      }
+      .page.active {
+        display: block;
+        animation: fadeIn 0.3s ease;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .matches-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .match-card {
+        background: var(--card-bg);
+        border: 1px solid rgba(110, 110, 110, 0.2);
+        border-radius: 15px;
+        padding: 20px;
+        position: relative;
+      }
+      .match-card.locked {
+        border-color: rgba(215, 38, 38, 0.3);
+        background: rgba(17, 17, 17, 0.9);
+      }
+
+      .live-tag {
+        background: var(--gray-dark);
+        font-size: 10px;
+        padding: 3px 8px;
+        border-radius: 10px;
+        position: absolute;
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-weight: 800;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .live-tag.ns {
+        background: var(--cup-blue);
+      }
+      .live-tag.ft {
+        background: #222;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .teams-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin: 25px 0 15px 0;
+      }
+      .team {
+        text-align: center;
+        width: 32%;
+      }
+
+      /* ESTILIZAÇÃO DAS BANDEIRAS VINDA DO SUPABASE (IMAGENS) */
+      .supabase-flag {
+        width: 55px;
+        height: 38px;
+        object-fit: cover;
+        border-radius: 6px;
+        border: 1.5px solid rgba(255, 255, 255, 0.15);
+        margin-bottom: 6px;
+        background: #222;
+      }
+
+      .team-name {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .inputs-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: center;
+        width: 36%;
+      }
+      .guess-input {
+        width: 45px;
+        height: 45px;
+        background: #000;
+        border: 1px solid var(--gray-dark);
+        color: #fff;
+        text-align: center;
+        font-size: 20px;
+        font-weight: 800;
+        border-radius: 8px;
+        outline: none;
+      }
+      .guess-input:focus {
+        border-color: var(--plus-neon);
+      }
+      .guess-input:disabled {
+        background: #222;
+        color: #666;
+        border-color: #333;
+        cursor: not-allowed;
+      }
+
+      .multiplier-box {
+        margin-top: 12px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 8px;
+        padding: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .multiplier-label {
+        font-size: 11px;
+        color: var(--ninety-white);
+        font-weight: 600;
+        margin-bottom: 6px;
+        text-align: center;
+      }
+      .mult-selectors {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+      }
+      .mult-btn {
+        background: #222;
+        border: 1px solid #444;
+        color: #aaa;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 800;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .mult-btn.selected {
+        background: rgba(184, 240, 0, 0.2);
+        border-color: var(--plus-neon);
+        color: var(--plus-neon);
+      }
+
+      .btn-send {
+        width: 100%;
+        background: var(--cup-green);
+        color: white;
+        border: none;
+        padding: 12px;
+        border-radius: 8px;
+        font-weight: 800;
+        margin-top: 12px;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+      .btn-send:disabled {
+        background: #222 !important;
+        color: var(--gray-dark) !important;
+        cursor: not-allowed;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+
+      .lock-warning {
+        color: var(--cup-red);
+        font-size: 11px;
+        text-align: center;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+
+      .potential-win-badge {
+        display: inline-block;
+        background: rgba(0, 166, 81, 0.15);
+        border: 1px solid var(--cup-green);
+        color: #00ff7b;
+        padding: 4px 10px;
+        font-size: 11px;
+        font-weight: 800;
+        border-radius: 6px;
+        margin-top: 10px;
+        text-align: center;
+        width: 100%;
+      }
+
+      /* RANKING & OUTROS */
+      .ranking-list {
+        width: 100%;
+      }
+      .ranking-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        background: rgba(255, 255, 255, 0.05);
+        margin-bottom: 8px;
+        border-radius: 12px;
+        border-left: 4px solid transparent;
+      }
+      .ranking-item.top-3 {
+        border-left-color: var(--plus-neon);
+        background: rgba(184, 240, 0, 0.05);
+      }
+      .pos {
+        width: 30px;
+        font-weight: 800;
+        color: var(--plus-neon);
+      }
+      .user-info {
+        flex-grow: 1;
+        margin-left: 10px;
+      }
+      .user-pts {
+        font-weight: 800;
+      }
+
+      .profile-header {
+        text-align: center;
+        margin-top: 20px;
+      }
+      .avatar-large {
+        width: 100px;
+        height: 100px;
+        background: var(--cup-blue);
+        border-radius: 50%;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        border: 3px solid var(--plus-neon);
+      }
+      .stat-card {
+        background: var(--card-bg);
+        padding: 20px;
+        border-radius: 15px;
+        margin-top: 20px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+      .stat-box {
+        text-align: center;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 10px;
+        border-radius: 10px;
+      }
+      .stat-val {
+        display: block;
+        font-size: 20px;
+        font-weight: 800;
+        color: var(--plus-neon);
+      }
+
+      .navbar {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 430px;
+        background: #111;
+        display: flex;
+        justify-content: space-around;
+        padding: 15px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        z-index: 1000;
+      }
+      .sidebar {
+        display: none;
+      }
+      .nav-btn {
+        background: none;
+        border: none;
+        color: var(--gray-dark);
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 5px;
+        font-size: 10px;
+        font-weight: 600;
+      }
+      .nav-btn.active {
+        color: var(--plus-neon);
+      }
+      .nav-icon {
+        font-size: 20px;
+      }
+
+      @media (min-width: 768px) {
+        body {
+          padding-left: 260px;
+          justify-content: flex-start;
+        }
+        .app-container {
+          max-width: 1100px;
+          padding: 40px;
+        }
+        .header {
+          flex-direction: row;
+          justify-content: space-between;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+          padding-bottom: 20px;
+          margin-bottom: 40px;
+        }
+        .logo-img {
+          margin-bottom: 0;
+          width: 200px;
+        }
+        .matches-grid {
+          grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+          gap: 24px;
+        }
+        .navbar {
+          display: none;
+        }
+        .sidebar {
+          display: flex;
+          flex-direction: column;
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 240px;
+          height: 100vh;
+          background: #111;
+          border-right: 1px solid rgba(255, 255, 255, 0.1);
+          padding: 40px 20px;
+          gap: 20px;
+          z-index: 1000;
+        }
+        .sidebar .nav-btn {
+          flex-direction: row;
+          gap: 15px;
+          font-size: 16px;
+          padding: 12px 15px;
+          border-radius: 8px;
+          width: 100%;
+          justify-content: flex-start;
+        }
+        .sidebar .nav-btn:hover {
+          background: rgba(255, 255, 255, 0.05);
+        }
+        .sidebar .nav-btn.active {
+          background: rgba(184, 240, 0, 0.1);
+          color: var(--plus-neon);
+        }
+        .stat-card {
+          grid-template-columns: repeat(4, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="auth-screen">
+      <img
+        src="logo.png"
+        alt="Logo"
+        style="width: 220px; margin-bottom: 20px"
+      />
+      <div class="auth-card">
+        <h2
+          id="auth-title"
+          style="
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--plus-neon);
+          "
+        >
+          Criar Conta
+        </h2>
+        <div class="form-group" id="username-group">
+          <label>NOME DE USUÁRIO</label>
+          <input
+            type="text"
+            id="auth-username"
+            class="auth-input"
+            placeholder="Ex: nicolas_hexa"
+          />
+        </div>
+        <div class="form-group">
+          <label>E-MAIL</label>
+          <input
+            type="email"
+            id="auth-email"
+            class="auth-input"
+            placeholder="Ex: seuemail@email.com"
+          />
+        </div>
+        <div class="form-group">
+          <label>SENHA</label>
+          <input
+            type="password"
+            id="auth-password"
+            class="auth-input"
+            placeholder="••••••••"
+          />
+        </div>
+        <button class="btn-send" onclick="executarAuth()" id="auth-btn-submit">
+          Registrar e Ganhar Bônus
+        </button>
+        <div
+          class="auth-toggle"
+          onclick="toggleAuthMode()"
+          id="auth-toggle-text"
+        >
+          Já possui conta? Faça Login
+        </div>
+      </div>
+    </div>
+
+    <div id="main-app">
+      <aside class="sidebar">
+        <div
+          style="
+            color: var(--gray-dark);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            padding-left: 15px;
+          "
+        >
+          Menu Principal
+        </div>
+        <button class="nav-btn active" onclick="switchPage('jogos', this)">
+          <span class="nav-icon">⚽</span><span>Jogos do Dia</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('ranking', this)">
+          <span class="nav-icon">📊</span><span>Classificação</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('palpites', this)">
+          <span class="nav-icon">📝</span><span>Meus Palpites</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('perfil', this)">
+          <span class="nav-icon">👤</span><span>Meu Perfil</span>
+        </button>
+      </aside>
+
+      <div class="app-container">
+        <header class="header">
+          <img src="logo.png" alt="NinetyPlus Logo" class="logo-img" />
+          <div class="points-display">
+            ⭐ <span class="global-points-span">10</span> PONTOS
+          </div>
+        </header>
+
+        <main id="jogos" class="page active">
+          <h2 style="margin-bottom: 20px">Partidas Disponíveis</h2>
+          <div id="matches-list" class="matches-grid"></div>
+        </main>
+
+        <main id="ranking" class="page">
+          <h2 style="margin-bottom: 20px">Global Ranking</h2>
+          <div class="ranking-list" id="ranking-list-container"></div>
+        </main>
+
+        <main id="palpites" class="page">
+          <h2 style="margin-bottom: 20px">Meus Palpites Salvos</h2>
+          <div id="my-saved-guesses" class="matches-grid"></div>
+        </main>
+
+        <main id="perfil" class="page">
+          <div class="profile-header">
+            <div class="avatar-large">👤</div>
+            <h2 id="profile-name-display">Usuário</h2>
+            <p style="color: var(--gray-dark)" id="profile-email-display">
+              email@provedor.com
+            </p>
+          </div>
+          <div class="stat-card">
+            <div class="stat-box">
+              <span class="stat-val" id="profile-pts">10</span>Pontos Atuais
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="profile-guesses-count">0</span>Palpites
+              Feitos
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="profile-invested-pts">0</span>Pontos
+              Alocados
+            </div>
+            <div class="stat-box">
+              <span class="stat-val">⭐</span>Nível Bronze
+            </div>
+          </div>
+          <button
+            class="btn-send"
+            style="
+              background: var(--cup-red);
+              max-width: 200px;
+              margin: 30px auto 0 auto;
+            "
+            onclick="logout()"
+          >
+            Sair da Conta
+          </button>
+        </main>
+
+        <nav class="navbar">
+          <button class="nav-btn active" onclick="switchPage('jogos', this)">
+            <span class="nav-icon">⚽</span><span>Jogos</span>
+          </button>
+          <button class="nav-btn" onclick="switchPage('ranking', this)">
+            <span class="nav-icon">📊</span><span>Ranking</span>
+          </button>
+          <button class="nav-btn" onclick="switchPage('palpites', this)">
+            <span class="nav-icon">📝</span><span>Palpites</span>
+          </button>
+          <button class="nav-btn" onclick="switchPage('perfil', this)">
+            <span class="nav-icon">👤</span><span>Perfil</span>
+          </button>
+        </nav>
+      </div>
+    </div>
+
+    <script>
+      const API_URL = "https://backend-palpite-v3.vercel.app/api";
+
+      let mockMatches = [];
+      let isLoginMode = false;
+
+      let currentUser = null;
+      let userPoints = 10;
+
+      let savedGuesses = {};
+      let selectedMultipliers = {};
+
+      /* ================= AUTH ================= */
+      function toggleAuthMode() {
+        isLoginMode = !isLoginMode;
+
+        document.getElementById("auth-title").innerText = isLoginMode
+          ? "Acessar Conta"
+          : "Criar Conta";
+
+        document.getElementById("username-group").style.display = isLoginMode
+          ? "none"
+          : "block";
+
+        document.getElementById("auth-btn-submit").innerText = isLoginMode
+          ? "Entrar no Sistema"
+          : "Registrar e Ganhar Bônus";
+
+        document.getElementById("auth-toggle-text").innerText = isLoginMode
+          ? "Não tem conta? Cadastre-se"
+          : "Já possui conta? Faça Login";
+      }
+
+      async function executarAuth() {
+        const email = document.getElementById("auth-email").value;
+        const password = document.getElementById("auth-password").value;
+        const username = document.getElementById("auth-username").value;
+
+        try {
+          const url = isLoginMode ? "/auth/login" : "/auth/register";
+
+          const res = await fetch(API_URL + url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(
+              isLoginMode
+                ? { email, password }
+                : { name: username, email, password },
+            ),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            alert(data.error || "Erro ao autenticar");
+            return;
+          }
+
+          currentUser = data.user;
+          userPoints = data.points || 10;
+
+          localStorage.setItem("user", JSON.stringify(currentUser));
+
+          document.getElementById("auth-screen").style.display = "none";
+          document.getElementById("main-app").style.display = "block";
+
+          document.getElementById("profile-name-display").innerText =
+            currentUser.name;
+          document.getElementById("profile-email-display").innerText =
+            currentUser.email;
+
+          await carregarTudo();
+        } catch (err) {
+          console.error(err);
+          alert("Erro no servidor.");
+        }
+      }
+
+      /* ================= LOAD GERAL ================= */
+      async function carregarTudo() {
+        await carregarPartidas();
+        await carregarRanking();
+        await carregarPalpites();
+        updateUI();
+      }
+
+      /* ================= MATCHES ================= */
+      async function carregarPartidas() {
+        try {
+          const res = await fetch(`${API_URL}/matches`);
+          mockMatches = await res.json();
+          renderMatches();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      function renderMatches() {
+        const container = document.getElementById("matches-list");
+        container.innerHTML = "";
+
+        const proximos = mockMatches.filter((m) => m.status === "NS");
+        const finalizados = mockMatches.filter((m) => m.status !== "NS");
+
+        const wrapper = document.createElement("div");
+
+        // PRÓXIMOS
+        wrapper.innerHTML += `
+        <h2 style="margin:10px 0 15px;color:#B8F000">Próximos Jogos</h2>
+    `;
+
+        const grid1 = document.createElement("div");
+        grid1.className = "matches-grid";
+
+        proximos.forEach((m) => grid1.appendChild(createMatchCard(m)));
+
+        wrapper.appendChild(grid1);
+
+        // FINALIZADOS
+        wrapper.innerHTML += `
+        <h2 style="margin:30px 0 15px;color:#ff4d4d">Finalizados</h2>
+    `;
+
+        const grid2 = document.createElement("div");
+        grid2.className = "matches-grid";
+
+        finalizados.forEach((m) => grid2.appendChild(createMatchCard(m)));
+
+        wrapper.appendChild(grid2);
+
+        container.appendChild(wrapper);
+      }
+
+      function createMatchCard(match) {
+        const div = document.createElement("div");
+
+        const mult = selectedMultipliers[match.id] || 1;
+        const locked = match.status !== "NS";
+
+        div.className = "match-card" + (locked ? " locked" : "");
+
+        div.innerHTML = `
+        <div class="live-tag">${locked ? "FINAL" : "AO VIVO"}</div>
+
+        <div class="teams-row">
+            <div class="team">
+                <img src="${match.logo_a}" class="supabase-flag">
+                <div class="team-name">${match.team_a}</div>
+            </div>
+
+            <div class="inputs-row">
+                ${
+                  locked
+                    ? `<b>${match.score_a ?? 0} x ${match.score_b ?? 0}</b>`
+                    : `
+                        <input id="g-a-${match.id}" class="guess-input"
+                            value="${savedGuesses[match.id]?.a || ""}">
+                        <span>X</span>
+                        <input id="g-b-${match.id}" class="guess-input"
+                            value="${savedGuesses[match.id]?.b || ""}">
+                    `
+                }
+            </div>
+
+            <div class="team">
+                <img src="${match.logo_b}" class="supabase-flag">
+                <div class="team-name">${match.team_b}</div>
+            </div>
+        </div>
+
+        ${
+          !locked
+            ? `
+            <div class="multiplier-box">
+                <div class="mult-selectors">
+                    <button onclick="setMult(${match.id},1)"
+                        class="mult-btn ${mult == 1 ? "selected" : ""}">1x</button>
+                    <button onclick="setMult(${match.id},2)"
+                        class="mult-btn ${mult == 2 ? "selected" : ""}">2x</button>
+                    <button onclick="setMult(${match.id},3)"
+                        class="mult-btn ${mult == 3 ? "selected" : ""}">3x</button>
+                </div>
+            </div>
+
+            <button class="btn-send" onclick="salvarPalpite(${match.id})">
+                CONFIRMAR (-${mult} pts)
+            </button>
+            `
+            : ""
+        }
+    `;
+
+        return div;
+      }
+
+      function setMult(id, val) {
+        selectedMultipliers[id] = val;
+        renderMatches();
+      }
+
+      /* ================= PALPITES ================= */
+      async function salvarPalpite(matchId) {
+        const inputA = document.getElementById(`g-a-${matchId}`);
+        const inputB = document.getElementById(`g-b-${matchId}`);
+
+        if (!inputA || !inputB) return;
+
+        const a = inputA.value;
+        const b = inputB.value;
+
+        if (a === "" || b === "") {
+          alert("Preencha o placar");
+          return;
+        }
+
+        const mult = selectedMultipliers[matchId] || 1;
+
+        if (userPoints < mult) {
+          alert("Sem pontos suficientes");
+          return;
+        }
+
+        try {
+          const res = await fetch(`${API_URL}/predictions`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_email: currentUser.email,
+              match_id: matchId,
+              pred_score_a: Number(a),
+              pred_score_b: Number(b),
+              multiplier: mult,
+            }),
+          });
+
+          const data = await res.json();
+
+          if (!res.ok) {
+            alert(data.error || "Erro ao salvar");
+            return;
+          }
+
+          savedGuesses[matchId] = { a, b, custo: mult };
+
+          userPoints -= mult;
+
+          await carregarPalpites();
+          updateUI();
+          renderMatches();
+
+          alert("Palpite salvo!");
+        } catch (err) {
+          console.error(err);
+          alert("Erro no servidor");
+        }
+      }
+
+      async function carregarPalpites() {
+        try {
+          const res = await fetch(
+            `${API_URL}/predictions/${currentUser.email}`,
+          );
+          const data = await res.json();
+
+          savedGuesses = {};
+
+          data.forEach((p) => {
+            savedGuesses[p.match_id] = {
+              a: p.pred_score_a,
+              b: p.pred_score_b,
+              custo: p.multiplier || 1,
+            };
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      /* ================= RANKING ================= */
+      async function carregarRanking() {
+        try {
+          const res = await fetch(`${API_URL}/points`);
+          const data = await res.json();
+
+          const c = document.getElementById("ranking-list-container");
+          c.innerHTML = "";
+
+          data.forEach((u, i) => {
+            c.innerHTML += `
+                <div class="ranking-item ${i < 3 ? "top-3" : ""}">
+                    <span class="pos">${i + 1}</span>
+                    <div class="user-info">${u.user_email}</div>
+                    <div class="user-pts">${u.points}</div>
+                </div>
+            `;
+          });
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      /* ================= UI ================= */
+      function updateUI() {
+        document
+          .querySelectorAll(".global-points-span")
+          .forEach((e) => (e.innerText = userPoints));
+
+        document.getElementById("profile-pts").innerText = userPoints;
+
+        document.getElementById("profile-guesses-count").innerText =
+          Object.keys(savedGuesses).length;
+      }
+
+      /* ================= NAV ================= */
+      function switchPage(id, btn) {
+        document
+          .querySelectorAll(".page")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById(id).classList.add("active");
+
+        document
+          .querySelectorAll(".nav-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      }
+
+      /* ================= AUTO LOGIN ================= */
+      window.onload = async () => {
+        const user = localStorage.getItem("user");
+
+        if (!user) return;
+
+        currentUser = JSON.parse(user);
+
+        document.getElementById("auth-screen").style.display = "none";
+        document.getElementById("main-app").style.display = "block";
+
+        document.getElementById("profile-name-display").innerText =
+          currentUser.name;
+        document.getElementById("profile-email-display").innerText =
+          currentUser.email;
+
+        await carregarTudo();
+      };
+
+      function logout() {
+        const confirmar = confirm("Tem certeza que deseja sair da conta?");
+
+        if (!confirmar) return;
+
+        const app = document.getElementById("main-app");
+        const auth = document.getElementById("auth-screen");
+
+        app.style.transition = "all .4s ease";
+        app.style.opacity = "0";
+        app.style.transform = "translateY(20px)";
+
+        setTimeout(() => {
+          currentUser = null;
+          savedGuesses = {};
+          selectedMultipliers = {};
+          userPoints = 10;
+
+          localStorage.removeItem("user");
+
+          app.style.display = "none";
+
+          auth.style.display = "flex";
+          auth.style.opacity = "0";
+          auth.style.transform = "translateY(-20px)";
+
+          setTimeout(() => {
+            auth.style.transition = "all .4s ease";
+            auth.style.opacity = "1";
+            auth.style.transform = "translateY(0)";
+          }, 50);
+        }, 400);
+      }
+
+      
+    </script>
+  </body>
+</html>
